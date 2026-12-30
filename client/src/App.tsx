@@ -28,6 +28,8 @@ export default function App() {
   const [requests, setRequests] = useState<LeaveRequest[]>([]);
   const [message, setMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [dataLoading, setDataLoading] = useState(false);
 
   // Navigation & filter state
   const [activeTab, setActiveTab] = useState<Tab>('overview');
@@ -43,25 +45,57 @@ export default function App() {
 
   // Load reference data once
   useEffect(() => {
-    Promise.all([fetchUsers(), fetchLeaveTypes()]).then(([u, lt]) => {
-      setUsers(u);
-      setLeaveTypes(lt);
-      if (lt.length > 0) setLeaveTypeId(lt[0].id);
-      const aarav = u.find((x) => x.role === 'employee') || u[0];
-      if (aarav) setCurrentUser(aarav);
-    });
+    let active = true;
+    setInitialLoading(true);
+
+    Promise.all([fetchUsers(), fetchLeaveTypes()])
+      .then(([u, lt]) => {
+        if (!active) return;
+        if (!Array.isArray(u) || !Array.isArray(lt)) {
+          throw new Error('Unexpected API response format');
+        }
+        setUsers(u);
+        setLeaveTypes(lt);
+        if (lt.length > 0) setLeaveTypeId(lt[0].id);
+        const aarav = u.find((x) => x.role === 'employee') || u[0];
+        if (aarav) setCurrentUser(aarav);
+      })
+      .catch((err: any) => {
+        if (!active) return;
+        setMessage({
+          type: 'err',
+          text: `Failed to load initial data: ${err?.message || String(err)}`,
+        });
+      })
+      .finally(() => {
+        if (active) setInitialLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Reload balances & requests whenever active user changes
   const refreshData = async (user: User) => {
-    const isApprover = user.role === 'manager' || user.role === 'admin';
-    const [bal, reqs] = await Promise.all([
-      fetchBalances(user.id),
-      fetchLeaveRequests(isApprover ? undefined : user.id),
-    ]);
-    setBalances(bal);
-    setRequests(reqs);
-    setRefreshKey((k) => k + 1);
+    setDataLoading(true);
+    try {
+      const isApprover = user.role === 'manager' || user.role === 'admin';
+      const [bal, reqs] = await Promise.all([
+        fetchBalances(user.id),
+        fetchLeaveRequests(isApprover ? undefined : user.id),
+      ]);
+      setBalances(Array.isArray(bal) ? bal : []);
+      setRequests(Array.isArray(reqs) ? reqs : []);
+      setRefreshKey((k) => k + 1);
+    } catch (err: any) {
+      setMessage({
+        type: 'err',
+        text: `Failed to load balances/requests: ${err?.message || String(err)}`,
+      });
+    } finally {
+      setDataLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -110,7 +144,7 @@ export default function App() {
       setMessage({ type: 'ok', text: 'Leave request submitted successfully.' });
       await refreshData(currentUser);
     } catch (err: any) {
-      setMessage({ type: 'err', text: err.message });
+      setMessage({ type: 'err', text: err?.message || String(err) });
     }
   };
 
@@ -131,7 +165,7 @@ export default function App() {
       setMessage({ type: 'ok', text: `Request ${action}d successfully.` });
       await refreshData(currentUser);
     } catch (err: any) {
-      setMessage({ type: 'err', text: err.message });
+      setMessage({ type: 'err', text: err?.message || String(err) });
     }
   };
 
@@ -194,13 +228,20 @@ export default function App() {
             <select
               className="flex-1 sm:flex-initial glass-pill focus:border-emerald-400 focus:outline-none rounded-xl px-3 py-1.5 text-sm text-zinc-100"
               value={currentUser?.id || ''}
+              disabled={initialLoading || users.length === 0}
               onChange={(e) => setCurrentUser(users.find((u) => u.id === e.target.value) || null)}
             >
-              {users.map((u) => (
-                <option key={u.id} value={u.id} className="bg-[#0b100d]">
-                  {u.name} ({u.role})
+              {users.length === 0 ? (
+                <option value="" className="bg-[#0b100d]">
+                  {initialLoading ? 'Loading users...' : 'No users loaded'}
                 </option>
-              ))}
+              ) : (
+                users.map((u) => (
+                  <option key={u.id} value={u.id} className="bg-[#0b100d]">
+                    {u.name} ({u.role})
+                  </option>
+                ))
+              )}
             </select>
           </div>
         </div>
@@ -246,7 +287,7 @@ export default function App() {
             <span>{message.text}</span>
             <button
               onClick={() => setMessage(null)}
-              className="text-xs opacity-70 hover:opacity-100 cursor-pointer"
+              className="text-xs opacity-70 hover:opacity-100 cursor-pointer shrink-0"
             >
               Dismiss
             </button>
@@ -258,20 +299,26 @@ export default function App() {
           <div className="space-y-6">
             {/* Compact KPI Glass Bubbles */}
             <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="glass-card p-4 sm:p-5 hover:-translate-y-0.5">
+              <div className="glass-card p-4 sm:p-5 hover:-translate-y-0.5 min-h-[96px]">
                 <p className="text-xs uppercase tracking-wider text-zinc-400">Available Leave Days</p>
-                <p className="text-3xl font-bold text-emerald-400 mt-1">{summary.totalAvailable}</p>
+                <p className="text-3xl font-bold text-emerald-400 mt-1">
+                  {initialLoading || dataLoading ? '—' : summary.totalAvailable}
+                </p>
               </div>
-              <div className="glass-card p-4 sm:p-5 hover:-translate-y-0.5">
+              <div className="glass-card p-4 sm:p-5 hover:-translate-y-0.5 min-h-[96px]">
                 <p className="text-xs uppercase tracking-wider text-zinc-400">Days Used (2026)</p>
-                <p className="text-3xl font-bold text-zinc-100 mt-1">{summary.totalUsed}</p>
+                <p className="text-3xl font-bold text-zinc-100 mt-1">
+                  {initialLoading || dataLoading ? '—' : summary.totalUsed}
+                </p>
               </div>
-              <div className="glass-card p-4 sm:p-5 hover:-translate-y-0.5 flex items-center justify-between">
+              <div className="glass-card p-4 sm:p-5 hover:-translate-y-0.5 flex items-center justify-between min-h-[96px]">
                 <div>
                   <p className="text-xs uppercase tracking-wider text-zinc-400">
                     {isApprover ? 'Pending Team Approvals' : 'My Pending Requests'}
                   </p>
-                  <p className="text-3xl font-bold text-amber-300 mt-1">{summary.pendingCount}</p>
+                  <p className="text-3xl font-bold text-amber-300 mt-1">
+                    {initialLoading || dataLoading ? '—' : summary.pendingCount}
+                  </p>
                 </div>
                 {summary.pendingCount > 0 && (
                   <button
@@ -373,7 +420,8 @@ export default function App() {
                   <div className="sm:col-span-2 pt-1">
                     <button
                       type="submit"
-                      className="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-sm py-2.5 px-4 rounded-xl transition-colors shadow-lg shadow-emerald-950/60 cursor-pointer"
+                      disabled={!currentUser || !leaveTypeId}
+                      className="w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-black font-semibold text-sm py-2.5 px-4 rounded-xl transition-colors shadow-lg shadow-emerald-950/60 cursor-pointer"
                     >
                       Submit Leave Request
                     </button>
