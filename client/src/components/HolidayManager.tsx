@@ -17,7 +17,10 @@ export function HolidayManager({ isAdmin, onHolidaysChange }: Props) {
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [mode, setMode] = useState<'single' | 'bulk'>('single');
   const [name, setName] = useState('');
-  const [date, setDate] = useState('2026-12-25');
+  const [date, setDate] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
   const [region, setRegion] = useState('India');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [bulkText, setBulkText] = useState(
@@ -113,22 +116,20 @@ export function HolidayManager({ isAdmin, onHolidaysChange }: Props) {
             <button
               type="button"
               onClick={() => setMode('single')}
-              className={`px-3 py-1 text-xs rounded-lg border cursor-pointer ${
-                mode === 'single'
+              className={`px-3 py-1 text-xs rounded-lg border cursor-pointer ${mode === 'single'
                   ? 'bg-emerald-500 text-black border-emerald-500 font-semibold'
                   : 'border-emerald-900/60 text-zinc-400 hover:text-white'
-              }`}
+                }`}
             >
               Single
             </button>
             <button
               type="button"
               onClick={() => setMode('bulk')}
-              className={`px-3 py-1 text-xs rounded-lg border cursor-pointer ${
-                mode === 'bulk'
+              className={`px-3 py-1 text-xs rounded-lg border cursor-pointer ${mode === 'bulk'
                   ? 'bg-emerald-500 text-black border-emerald-500 font-semibold'
                   : 'border-emerald-900/60 text-zinc-400 hover:text-white'
-              }`}
+                }`}
             >
               Bulk Add / Update
             </button>
@@ -140,11 +141,10 @@ export function HolidayManager({ isAdmin, onHolidaysChange }: Props) {
 
       {statusMsg && (
         <div
-          className={`mb-4 px-3 py-2 rounded-lg text-xs border ${
-            statusMsg.type === 'ok'
+          className={`mb-4 px-3 py-2 rounded-lg text-xs border ${statusMsg.type === 'ok'
               ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
               : 'bg-rose-500/10 text-rose-300 border-rose-500/30'
-          }`}
+            }`}
         >
           {statusMsg.text}
         </div>

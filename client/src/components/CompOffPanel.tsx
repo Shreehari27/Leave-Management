@@ -14,7 +14,10 @@ interface Props {
 
 export function CompOffPanel({ currentUser, onBalanceChange }: Props) {
   const [requests, setRequests] = useState<CompOffRequest[]>([]);
-  const [workDate, setWorkDate] = useState('2026-12-27');
+  const [workDate, setWorkDate] = useState(() => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+});
   const [days, setDays] = useState(1);
   const [reason, setReason] = useState('');
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);

@@ -33,7 +33,7 @@ export const getHolidays = async (_req: Request, res: Response) => {
 
 export const getUserBalances = async (req: Request, res: Response) => {
   try {
-    const year = Number(req.query.year) || 2026;
+    const year = Number(req.query.year) || new Date().getFullYear();
     const balances = await LeaveBalance.findAll({
       where: { user_id: req.params.userId, year },
       include: [{ model: LeaveType }],
@@ -139,7 +139,7 @@ export const bulkUpsertHolidays = async (req: Request, res: Response) => {
 
 export const getTeamBalances = async (req: Request, res: Response) => {
   try {
-    const year = Number(req.query.year) || 2026;
+    const year = Number(req.query.year) || new Date().getFullYear();
     const managerId = req.query.managerId as string | undefined;
 
     const userWhere: Record<string, unknown> = {};

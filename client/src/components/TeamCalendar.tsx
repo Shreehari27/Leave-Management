@@ -7,7 +7,10 @@ interface Props {
 }
 
 export function TeamCalendar({ currentUser, refreshKey }: Props) {
-  const [month, setMonth] = useState('2026-12');
+  const [month, setMonth] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  });
   const [data, setData] = useState<TeamCalendarData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -135,9 +138,8 @@ export function TeamCalendar({ currentUser, refreshKey }: Props) {
                   <th
                     key={day}
                     title={holiday ? `Holiday: ${holiday}` : overlap ? 'Multiple team members off' : iso}
-                    className={`py-2 px-0.5 text-center font-medium border-b border-emerald-900/40 min-w-[26px] ${
-                      wknd ? 'text-zinc-600' : holiday ? 'text-teal-300' : 'text-zinc-400'
-                    }`}
+                    className={`py-2 px-0.5 text-center font-medium border-b border-emerald-900/40 min-w-[26px] ${wknd ? 'text-zinc-600' : holiday ? 'text-teal-300' : 'text-zinc-400'
+                      }`}
                   >
                     <div className="flex flex-col items-center gap-0.5">
                       <span>{day}</span>

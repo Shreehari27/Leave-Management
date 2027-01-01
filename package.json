@@ -8,7 +8,9 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "seed": "tsx src/seed.ts"
+    "seed": "tsx src/seed.ts",
+    "deploy:client": "vercel --prod --project leavemanagement-z1xz",
+    "deploy:backend": "vercel --prod --project leavemanagement"
   },
   "keywords": [],
   "author": "",

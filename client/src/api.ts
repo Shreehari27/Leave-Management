@@ -56,7 +56,7 @@ export async function fetchLeaveTypes(): Promise<LeaveType[]> {
 }
 
 export async function fetchBalances(userId: string): Promise<LeaveBalance[]> {
-  const res = await fetch(`${API_BASE}/balances/${userId}?year=2026`);
+  const res = await fetch(`${API_BASE}/balances/${userId}?year=${new Date().getFullYear()}`);
   return res.json();
 }
 
@@ -232,7 +232,7 @@ export interface TeamMemberBalances extends User {
 }
 
 export async function fetchTeamBalances(
-  year = 2026,
+  year = new Date().getFullYear(),
   managerId?: string
 ): Promise<TeamMemberBalances[]> {
   const params = new URLSearchParams({ year: String(year) });

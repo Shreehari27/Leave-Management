@@ -14,7 +14,7 @@ export function TeamBalancesTable({ currentUser, refreshKey }: Props) {
     setError(null);
     // Admins see everyone; managers see their direct reports
     const managerId = currentUser.role === 'manager' ? currentUser.id : undefined;
-    fetchTeamBalances(2026, managerId)
+    fetchTeamBalances(new Date().getFullYear(), managerId)
       .then(setMembers)
       .catch((err) => setError(err.message));
   }, [currentUser, refreshKey]);
@@ -48,7 +48,7 @@ export function TeamBalancesTable({ currentUser, refreshKey }: Props) {
           Team Pending Leaves &amp; Balances
         </h2>
         <span className="text-xs text-zinc-500">
-          {currentUser.role === 'admin' ? 'All employees' : 'Direct reports'} • 2026
+          {currentUser.role === 'admin' ? 'All employees' : 'Direct reports'} • {new Date().getFullYear()}
         </span>
       </div>
 

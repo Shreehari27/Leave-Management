@@ -20,6 +20,11 @@ import { LeaveBalancesGrid } from './components/LeaveBalancesGrid';
 type Tab = 'overview' | 'requests' | 'team' | 'holidays';
 type StatusFilter = 'all' | 'pending' | 'approved' | 'rejected' | 'cancelled';
 
+const getTodayLocal = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 export default function App() {
   const [users, setUsers] = useState<User[]>([]);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -37,8 +42,8 @@ export default function App() {
 
   // Form state
   const [leaveTypeId, setLeaveTypeId] = useState('');
-  const [startDate, setStartDate] = useState('2026-12-29');
-  const [endDate, setEndDate] = useState('2026-12-30');
+  const [startDate, setStartDate] = useState(getTodayLocal);
+  const [endDate, setEndDate] = useState(getTodayLocal);
   const [durationType, setDurationType] = useState('full_day');
   const [reason, setReason] = useState('');
   const [attachmentUrl, setAttachmentUrl] = useState('');
@@ -306,7 +311,9 @@ export default function App() {
                 </p>
               </div>
               <div className="glass-card p-4 sm:p-5 hover:-translate-y-0.5 min-h-[96px]">
-                <p className="text-xs uppercase tracking-wider text-zinc-400">Days Used (2026)</p>
+                <p className="text-xs uppercase tracking-wider text-zinc-400">
+                  Days Used ({new Date().getFullYear()})
+                </p>
                 <p className="text-3xl font-bold text-zinc-100 mt-1">
                   {initialLoading || dataLoading ? '—' : summary.totalUsed}
                 </p>
